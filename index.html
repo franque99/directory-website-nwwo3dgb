@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 TZ Control (MTT)</title>
+    <style>
+        :root {
+            --bg-color-dark: #282c34;
+            --bg-color-medium: #3c4048;
+            --bg-color-light: #444;
+            --text-color-light: #f8f8f2;
+            --text-color-medium: #ccc;
+            --accent-color: #61dafb;
+            --green-positive: #2ecc71;
+            --red-negative: #e74c3c;
+            --border-color: #555;
+            --shadow-color: rgba(0,0,0,0.3);
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background-color: var(--bg-color-dark);
+            color: var(--text-color-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 1200px;
+            height: 100vh;
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            grid-template-rows: 60px 1fr;
+            grid-template-areas:
+                "sidebar header"
+                "sidebar main";
+            background-color: #20232a;
+            box-shadow: 0 0 20px var(--shadow-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        /* Mobile adjustments for app-container */
+        @media (max-width: 768px) {
+            .app-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 60px 1fr;
+                grid-template-areas:
+                    "header"
+                    "main";
+                border-radius: 0;
+                height: 100vh;
+            }
+            .sidebar {
+                display: none;
+                position: fixed; /* Use fixed for full overlay */
+                top: 0;
+                left: 0;
+                width: 250px; /* Fixed width for mobile sidebar */
+                height: 100%;
+                z-index: 1000; /* High z-index to overlay content */
+                background-color: #2c3e50; /* Ensure it has a background when open */
+                box-shadow: 2px 0 5px var(--shadow-color);
+                transform: translateX(-100%); /* Start off-screen */
+                transition: transform 0.3s ease-in-out;
+            }
+            .sidebar.active {
+                transform: translateX(0); /* Slide in */
+            }
+            .header {
+                justify-content: flex-start;
+            }
+            .header h1 {
+                margin-left: 15px;
+            }
+            .menu-toggle { /* Hamburger icon */
+                display: block;
+                background: none;
+                border: none;
+                color: var(--text-color-light);
+                font-size: 1.8em;
+                cursor: pointer;
+                padding: 0 10px;
+            }
+        }
+        /* Hide menu toggle on larger screens */
+        @media (min-width: 769px) {
+            .menu-toggle {
+                display: none;
+            }
+        }
+
+
+        .header {
+            grid-area: header;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            background-color: var(--bg-color-dark);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 1.5em;
+            color: var(--text-color-light);
+        }
+        .sidebar {
+            grid-area: sidebar;
+            background-color: #2c3e50;
+            color: var(--text-color-light);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .sidebar .logo {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+        .sidebar nav ul {
+            list-style: none;
+            padding: 0;
+        }
+        .sidebar nav ul li a {
+            display: block;
+            color: var(--text-color-light);
+            text-decoration: none;
+            padding: 15px;
+            border-radius: 5px;
+            transition: background-color 0.3s, color 0.3s;
+            cursor: pointer;
+        }
+        .sidebar nav ul li a.active,
+        .sidebar nav ul li a:hover {
+            background-color: #34495e;
+            color: var(--accent-color);
+        }
+        .main-content {
+            grid-area: main;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: var(--bg-color-dark);
+        }
+        .view {
+            display: none;
+        }
+        .view.active {
+            display: block;
+        }
+        .card {
+            background-color: var(--bg-color-medium);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 10px var(--shadow-color);
+            color: var(--text-color-light);
+        }
+        .hidden {
+            display: none !important; /* Adicionado !important para forçar a ocultação */
+        }
+        .login-container {
+            background-color: var(--bg-color-medium);
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px var(--shadow-color);
+            text-align: center;
+            color: var(--text-color-light);
+        }
+        .login-container h2 {
+            margin-bottom: 20px;
+            color: var(--accent-color);
+        }
+        .login-container input {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            background-color: var(--bg-color-light);
+            color: var(--text-color-light);
+            box-sizing: border-box;
+        }
+        .login-container button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--accent-color);
+            color: var(--bg-color-dark);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        .login-container button:hover {
+            background-color: #21a1f1;
+            transform: translateY(-2px);
+        }
+        .error-message {
+            color: var(--red-negative);
+            margin-top: 10px;
+            display: none;
+        }
+
+        /* General form and table styles */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            margin-bottom: 5px;
+            font-size: 0.9em;
+            color: var(--text-color-medium);
+        }
+        .form-group input, 
+        .form-group select,
+        .form-group textarea { /* Added textarea */
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-color-light);
+            color: var(--text-color-light);
+            width: 100%;
+            box-sizing: border-box;
+        }
+        /* Validation feedback styles */
+        .form-group input.invalid, .form-group select.invalid, .form-group textarea.invalid {
+            border-color: var(--red-negative);
+            box-shadow: 0 0 0 2px rgba(231, 76, 60, 0.4);
+        }
+        .form-group .validation-message {
+            color: var(--red-negative);
+            font-size: 0.85em;
+            margin-top: 5px;
+            display: none; /* Hidden by default */
+        }
+        .form-group .validation-message.active {
+            display: block;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap; /* Allow buttons to wrap on smaller screens */
+        }
+        .btn-group button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: white;
+            font-size: 1em;
+            flex-grow: 1;
+            transition: background-color 0.3s;
+        }
+        .btn-green { background-color: var(--green-positive); }
+        .btn-green:hover { background-color: #27ae60; }
+        .btn-red { background-color: var(--red-negative); }
+        .btn-red:hover { background-color: #c0392b; }
+        .btn-blue { background-color: var(--accent-color); }
+        .btn-blue:hover { background-color: #21a1f1; }
+        .btn-orange { background-color: #f39c12; }
+        .btn-orange:hover { background-color: #e67e22; }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .data-table th, .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #444;
+            color: var(--text-color-light);
+        }
+        .data-table th {
+            background-color: #333;
+            color: var(--accent-color);
+        }
+        .data-table .delete-btn {
+            background: none;
+            border: none;
+            color: var(--red-negative);
+            cursor: pointer;
+            font-size: 1.2em;
+        }
+        .data-table .edit-btn { /* Estilo para o novo botão de editar */
+            background: none;
+            border: none;
+            color: var(--accent-color);
+            cursor: pointer;
+            font-size: 1.2em;
+            margin-right: 5px;
+        }
+        .data-table .edit-btn:hover {
+            color: #21a1f1;
+        }
+        
+        /* Dashboard cards */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .metric-card {
+            text-align: center;
+        }
+        .metric-card h3 { 
+            margin: 0 0 10px; 
+            font-size: 1.2em; 
+            color: var(--text-color-medium);
+        }
+        .metric-card p { 
+            margin: 0; 
+            font-size: 1.8em;
+            font-weight: bold; 
+        }
+        .metric-card.positive p,
+        .positive {
+            color: var(--green-positive);
+            font-weight: bold;
+        }
+        .metric-card.negative p,
+        .negative {
+            color: var(--red-negative);
+            font-weight: bold;
+        }
+
+        /* Report Styles */
+        .report-section h3 { margin-top: 0; color: var(--accent-color);}
+        #export-data, #import-data-json {
+            width: 100%;
+            height: 200px;
+            background-color: var(--bg-color-light);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            box-sizing: border-box;
+            resize: vertical;
+            color: var(--text-color-light);
+        }
+
+        /* Site list for Bankroll view */
+        .site-list {
+            list-style: none;
+            padding: 0;
+            margin-top: 15px;
+            border-top: 1px solid #444;
+            padding-top: 10px;
+        }
+        .site-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #444;
+            font-size: 1.1em;
+            color: var(--text-color-light);
+        }
+        .site-list li:last-child {
+            border-bottom: none;
+        }
+        .site-list .delete-site-btn {
+            padding: 5px 10px;
+            font-size: 0.9em;
+            background-color: var(--red-negative);
+            color: white;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+        .site-list .delete-site-btn:hover {
+            background-color: #c0392b;
+        }
+        .site-list .edit-site-btn { /* Style for edit button */
+            padding: 5px 10px;
+            font-size: 0.9em;
+            background-color: var(--accent-color);
+            color: white;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+            margin-left: 8px; /* Spacing from delete button */
+        }
+        .site-list .edit-site-btn:hover {
+            background-color: #21a1f1;
+        }
+
+
+        /* Site specific bankroll cards */
+        .site-current-bankroll-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .site-bankroll-card {
+            background-color: var(--bg-color-medium);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            color: var(--text-color-light);
+            font-size: 0.95em;
+        }
+        .site-bankroll-card h4 {
+            margin: 0;
+            font-size: 1.2em;
+            color: var(--accent-color);
+            border-bottom: 1px solid #444;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .site-bankroll-card .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 4px;
+            border-bottom: 1px dashed #444;
+        }
+        .site-bankroll-card .metric-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .site-bankroll-card .metric-label {
+            color: var(--text-color-medium);
+        }
+        .site-bankroll-card .metric-value {
+            font-weight: bold;
+        }
+
+        /* Calculator specific styles */
+        .calculator-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .calculator-result {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+        .calculator-result p {
+            font-size: 1.1em;
+            margin: 5px 0;
+            color: var(--text-color-light);
+        }
+        .calculator-result span {
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+        .calculator-result .warning {
+            color: var(--red-negative);
+            font-weight: bold;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            color: white;
+            font-size: 1.5em;
+            flex-direction: column;
+            gap: 15px;
+            text-align: center;
+        }
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--accent-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Custom Modal for Alerts/Confirms */
+        .custom-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+        }
+        .custom-modal-content {
+            background-color: var(--bg-color-medium);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            color: var(--text-color-light);
+        }
+        .custom-modal-content h3 {
+            color: var(--accent-color);
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+        .custom-modal-content p {
+            margin-bottom: 25px;
+            font-size: 1.1em;
+            line-height: 1.5;
+        }
+        .custom-modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        .custom-modal-buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        .custom-modal-buttons .btn-confirm {
+            background-color: var(--green-positive);
+            color: white;
+        }
+        .custom-modal-buttons .btn-confirm:hover {
+            background-color: #27ae60;
+        }
+        .custom-modal-buttons .btn-cancel {
+            background-color: var(--red-negative);
+            color: white;
+        }
+        .custom-modal-buttons .btn-cancel:hover {
+            background-color: #c0392b;
+        }
+        .custom-modal-buttons .btn-alert {
+            background-color: var(--accent-color);
+            color: var(--bg-color-dark);
+        }
+        .custom-modal-buttons .btn-alert:hover {
+            background-color: #21a1f1;
+        }
+
+        /* Chart Specific Styling to control height */
+        .card canvas {
+            max-height: 350px; /* Adjust as needed */
+            width: 100% !important; /* Ensure it takes full width of parent */
+            height: auto !important; /* Allow height to adjust proportionally */
+        }
+        /* Style for sortable table headers */
+        .data-table th[data-column] {
+            cursor: pointer;
+            position: relative;
+        }
+        .data-table th[data-column]::after {
+            content: '';
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 4px solid transparent;
+            opacity: 0.5;
+        }
+        .data-table th[data-column][aria-sort="asc"]::after {
+            border-bottom-color: var(--text-color-light);
+            top: 35%;
+        }
+        .data-table th[data-column][aria-sort="desc"]::after {
+            border-top-color: var(--text-color-light);
+            top: 65%;
+        }
+        .data-table th[data-column][aria-sort="none"]::after {
+             /* Reset to default when no specific sort is active */
+            border-top-color: var(--text-color-light);
+            border-bottom-color: var(--text-color-light);
+            opacity: 0.2;
+        }
+
+        /* Progress Bar for Goals */
+        .progress-container {
+            width: 100%;
+            background-color: var(--bg-color-light);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .progress-bar {
+            height: 20px;
+            background-color: var(--green-positive);
+            width: 0%;
+            text-align: center;
+            color: white;
+            line-height: 20px;
+            font-size: 0.9em;
+            transition: width 0.5s ease-in-out;
+        }
+        .progress-text {
+            font-size: 0.9em;
+            color: var(--text-color-medium);
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-screen" class="app-container">
+        <div class="sidebar">
+            <div class="logo">📊 TZ Control</div>
+            <nav>
+                <ul>
+                    <li><a href="#" id="nav-dashboard" class="active">Dashboard</a></li>
+                    <li><a href="#" id="nav-tournaments">Torneios MTT</a></li>
+                    <li><a href="#" id="nav-transactions">Transações</a></li>
+                    <li><a href="#" id="nav-bankroll">Bankroll Total</a></li>
+                    <li><a href="#" id="nav-manage-sites">Salas de Poker</a></li>
+                    <li><a href="#" id="nav-goals">Metas</a></li>
+                    <li><a href="#" id="nav-reports">Relatórios</a></li>
+                    <li><a href="#" id="nav-journal">Diário</a></li>
+                    <li><a href="#" id="nav-study-library">Biblioteca de Estudos</a></li>
+                    <li><a href="#" id="nav-software-management">Gestão de Softwares</a></li>
+                    <li><a href="#" id="nav-tools">Ferramentas</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        <header class="header">
+            <button class="menu-toggle" id="menu-toggle-btn">☰</button>
+            <h1 id="app-title">Dashboard</h1>
+        </header>
+
+        <main class="main-content">
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="view active">
+                <h2>Dashboard</h2>
+                <div class="dashboard-grid">
+                    <div class="card metric-card">
+                        <h3>Saldo Total</h3>
+                        <p id="dashboard-total-bankroll">R$ 0,00</p>
+                    </div>
+                    <div class="card metric-card">
+                        <h3>Lucro/Prejuízo Total</h3>
+                        <p id="dashboard-total-profit">R$ 0,00</p>
+                    </div>
+                    <div class="card metric-card">
+                        <h3>Torneios MTT Jogados</h3>
+                        <p id="dashboard-tournaments-count">0</p>
+                    </div>
+                    <div class="card metric-card">
+                        <h3>ROI Médio (MTT)</h3>
+                        <p id="dashboard-roi">0%</p>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h3>Evolução do Bankroll</h3>
+                    <canvas id="profitLossOverTimeChart"></canvas>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h3>Lucro/Prejuízo por Sala</h3>
+                    <canvas id="profitLossBySiteChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Tournaments View -->
+            <div id="tournaments-view" class="view hidden">
+                <h2>Torneios MTT</h2>
+                <div class="card">
+                    <h3>Filtros de Torneios MTT</h3>
+                    <div class="form-group">
+                        <label for="tournament-filter-date-range">Período:</label>
+                        <select id="tournament-filter-date-range">
+                            <option value="">Todo o Período</option>
+                            <option value="last7days">Últimos 7 Dias</option>
+                            <option value="currentMonth">Mês Atual</option>
+                            <option value="lastMonth">Mês Passado</option>
+                            <option value="currentYear">Ano Atual</option>
+                            <option value="lastYear">Ano Passado</option>
+                            <option value="custom">Personalizado</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="tournament-custom-date-filters" style="display: none;">
+                        <label for="tournament-filter-start-date">Data Inicial:</label>
+                        <input type="date" id="tournament-filter-start-date">
+                        <label for="tournament-filter-end-date">Data Final:</label>
+                        <input type="date" id="tournament-filter-end-date">
+                    </div>
+                    <div class="form-group">
+                        <label for="tournament-filter-site">Filtrar por Site:</label>
+                        <select id="tournament-filter-site">
+                            <!-- Opções serão preenchidas via JavaScript -->
+                        </select>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" id="apply-tournament-filter-btn" class="btn-blue">Aplicar Filtros</button>
+                        <button type="button" id="clear-tournament-filters-btn" class="btn-red">Limpar Filtros</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Adicionar Novo Torneio MTT</h3>
+                    <form id="add-tournament-form">
+                        <div class="form-group">
+                            <label for="tournament-date">Data:</label>
+                            <input type="date" id="tournament-date" required>
+                            <span class="validation-message" id="tournament-date-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="tournament-site">Site:</label>
+                            <select id="tournament-site" required>
+                                <!-- Opções serão preenchidas via JavaScript -->
+                            </select>
+                            <span class="validation-message" id="tournament-site-error"></span>
+                        </div>
+                        <!-- Formato agora é sempre MTT, campo removido da UI -->
+                        <input type="hidden" id="tournament-format" value="MTT"> 
+
+                        <div class="form-group">
+                            <label for="tournament-name">Nome do Torneio:</label>
+                            <input type="text" id="tournament-name" placeholder="Ex: Bounty Builder" required>
+                            <span class="validation-message" id="tournament-name-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="tournament-buyin">Buy-in (R$):</label>
+                            <input type="number" id="tournament-buyin" step="0.01" required>
+                            <span class="validation-message" id="tournament-buyin-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="tournament-reentries">Re-entradas:</label>
+                            <input type="number" id="tournament-reentries" value="0">
+                            <span class="validation-message" id="tournament-reentries-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="tournament-payout">Premiação (R$):</label>
+                            <input type="number" id="tournament-payout" step="0.01" value="0">
+                            <span class="validation-message" id="tournament-payout-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="tournament-notes">Notas (Opcional):</label>
+                            <textarea id="tournament-notes" rows="3" placeholder="Ex: Joguei mal o final, erro no river"></textarea>
+                        </div>
+                        <div class="btn-group">
+                            <button type="submit" class="btn-green" id="submit-tournament-btn">Adicionar Torneio</button>
+                            <button type="reset" class="btn-red" id="tournament-reset-btn">Limpar</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3>Histórico de Torneios MTT</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th data-column="date">Data</th>
+                                <th data-column="site">Site</th>
+                                <th data-column="tournamentName">Nome do Torneio</th>
+                                <th data-column="buyinTotal">Buy-in Total</th>
+                                <th data-column="payout">Premiação</th>
+                                <th data-column="profit">Lucro/Prejuízo</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tournament-list"></tbody>
+                        <tfoot id="tournament-totals-footer">
+                            <tr>
+                                <td colspan="3" style="text-align: right; font-weight: bold;">Totais Filtrados:</td>
+                                <td id="tournament-total-buyin-filtered" style="font-weight: bold;">R$ 0,00</td>
+                                <td id="tournament-total-payout-filtered" style="font-weight: bold;">R$ 0,00</td>
+                                <td id="tournament-total-profit-filtered" style="font-weight: bold;">R$ 0,00</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Transactions View -->
+            <div id="transactions-view" class="view hidden">
+                <h2>Transações</h2>
+                <div class="card">
+                    <h3>Filtros de Transações</h3>
+                    <div class="form-group">
+                        <label for="transaction-filter-date-range">Período:</label>
+                        <select id="transaction-filter-date-range">
+                            <option value="">Todo o Período</option>
+                            <option value="last7days">Últimos 7 Dias</option>
+                            <option value="currentMonth">Mês Atual</option>
+                            <option value="lastMonth">Mês Passado</option>
+                            <option value="currentYear">Ano Atual</option>
+                            <option value="lastYear">Ano Passado</option>
+                            <option value="custom">Personalizado</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="transaction-custom-date-filters" style="display: none;">
+                        <label for="transaction-filter-start-date">Data Inicial:</label>
+                        <input type="date" id="transaction-filter-start-date">
+                        <label for="transaction-filter-end-date">Data Final:</label>
+                        <input type="date" id="transaction-filter-end-date">
+                    </div>
+                    <div class="form-group">
+                        <label for="transaction-filter-site">Filtrar por Sala:</label>
+                        <select id="transaction-filter-site">
+                            <!-- Opções serão preenchidas via JavaScript -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="transaction-filter-type">Filtrar por Tipo:</label>
+                        <select id="transaction-filter-type">
+                            <option value="">Todos os Tipos</option>
+                            <option value="Depósito">Depósito</option>
+                            <option value="Saque">Saque</option>
+                        </select>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" id="apply-transaction-filter-btn" class="btn-blue">Aplicar Filtros</button>
+                        <button type="button" id="clear-transaction-filters-btn" class="btn-red">Limpar Filtros</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Adicionar Transação</h3>
+                    <form id="transaction-form">
+                        <div class="form-group">
+                            <label for="transaction-site">Sala:</label>
+                            <select id="transaction-site">
+                                <!-- Opções serão preenchidas via JavaScript -->
+                            </select>
+                            <span class="validation-message" id="transaction-site-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="transaction-date">Data:</label>
+                            <input type="date" id="transaction-date">
+                            <span class="validation-message" id="transaction-date-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="transaction-amount">Valor (R$):</label>
+                            <input type="number" id="transaction-amount" placeholder="0.00" step="0.01">
+                            <span class="validation-message" id="transaction-amount-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="transaction-notes">Notas (Opcional):</label>
+                            <textarea id="transaction-notes" rows="3" placeholder="Ex: Depósito para jogar os domingos"></textarea>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" id="add-deposit-btn" class="btn-green">Depósito</button>
+                            <button type="button" id="add-withdraw-btn" class="btn-red">Saque</button>
+                            <button type="reset" class="btn-blue" id="transaction-reset-btn">Limpar</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3>Histórico de Transações</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Sala</th>
+                                <th>Tipo</th>
+                                <th>Valor</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaction-list"></tbody>
+                        <tfoot id="transaction-totals-footer">
+                            <tr>
+                                <td colspan="3" style="text-align: right; font-weight: bold;">Total Filtrado:</td>
+                                <td id="transaction-total-amount-filtered" style="font-weight: bold;">R$ 0,00</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Bankroll View -->
+            <div id="bankroll-view" class="view hidden">
+                <h2>Bankroll Total</h2>
+                <div class="card metric-card">
+                    <h3>Saldo Total da Bankroll</h3>
+                    <p id="bankroll-total-balance-display">R$ 0,00</p>
+                </div>
+
+                <div class="card">
+                    <h3>Definir Bankroll Inicial por Sala</h3>
+                    <form id="initial-bankroll-form">
+                        <div class="form-group">
+                            <label for="initial-bankroll-site-select">Selecione a Sala:</label>
+                            <select id="initial-bankroll-site-select">
+                                <!-- Opções de sites serão preenchidas via JavaScript -->
+                            </select>
+                            <span class="validation-message" id="initial-bankroll-site-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="initial-bankroll-amount">Valor do Bankroll Inicial (R$):</label>
+                            <input type="number" id="initial-bankroll-amount" step="0.01" placeholder="0.00">
+                            <span class="validation-message" id="initial-bankroll-amount-error"></span>
+                        </div>
+                        <div class="btn-group">
+                            <button type="submit" id="set-initial-bankroll-button" class="btn-green">Salvar Bankroll Inicial</button>
+                            <button type="reset" class="btn-red" id="initial-bankroll-reset-btn">Limpar</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>Saldos Atuais por Sala:</h3>
+                    <div id="site-current-bankroll-list" class="site-current-bankroll-grid">
+                        <!-- Saldos por sala serão exibidos aqui em cards -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manage Sites View -->
+            <div id="manage-sites-view" class="view hidden">
+                <h2>Gerenciar Salas de Poker</h2>
+                <div class="card">
+                    <h3>Adicionar Nova Sala</h3>
+                    <form id="add-site-form">
+                        <div class="form-group">
+                            <label for="new-site-name">Nome da Nova Sala:</label>
+                            <input type="text" id="new-site-name" placeholder="Ex: NewPokerSite" required>
+                            <span class="validation-message" id="new-site-name-error"></span>
+                        </div>
+                        <div class="btn-group">
+                            <button type="submit" id="add-site-button" class="btn-blue">Adicionar Sala</button>
+                            <button type="reset" class="btn-red" id="add-site-reset-btn">Limpar</button>
+                        </div>
+                    </form>
+
+                    <h4 style="margin-top: 20px; color: var(--accent-color);">Salas Ativas:</h4>
+                    <ul id="active-site-list" class="site-list">
+                        <!-- As salas ativas serão listadas aqui pelo JavaScript -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Goals View -->
+            <div id="goals-view" class="view hidden">
+                <h2>Metas</h2>
+                <div class="card">
+                    <h3>Adicionar Nova Meta</h3>
+                    <form id="add-goal-form">
+                        <div class="form-group">
+                            <label for="goal-description">Descrição da Meta:</label>
+                            <input type="text" id="goal-description" placeholder="Ex: Atingir bankroll de R$ 5000" required>
+                            <span class="validation-message"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="goal-target-amount">Valor Alvo (R$ - Opcional):</label>
+                            <input type="number" id="goal-target-amount" step="0.01" placeholder="0.00">
+                        </div>
+                        <div class="form-group">
+                            <label for="goal-due-date">Data Limite (Opcional):</label>
+                            <input type="date" id="goal-due-date">
+                        </div>
+                        <div class="btn-group">
+                            <button type="submit" id="add-goal-button" class="btn-green">Adicionar Meta</button>
+                            <button type="reset" id="goal-reset-btn" class="btn-red">Limpar</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3>Minhas Metas</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Descrição</th>
+                                <th>Valor Alvo</th>
+                                <th>Data Limite</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="goals-list">
+                            <!-- Goals will be listed here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reports View -->
+            <div id="reports-view" class="view hidden">
+                <h2>Relatórios</h2>
+                <div class="card report-section">
+                    <h3>Resumo Geral</h3>
+                    <div class="dashboard-grid">
+                        <div class="card metric-card">
+                            <h3>Lucro Total</h3>
+                            <p id="report-profit">R$ 0,00</p>
+                        </div>
+                        <div class="card metric-card">
+                            <h3>Total de Buy-ins</h3>
+                            <p id="report-buyins">R$ 0,00</p>
+                        </div>
+                        <div class="card metric-card">
+                            <h3>Total de Prêmios</h3>
+                            <p id="report-payouts">R$ 0,00</p>
+                        </div>
+                        <div class="card metric-card">
+                            <h3>ROI Geral (MTT)</h3>
+                            <p id="report-roi">0%</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card report-section">
+                    <h3>Lucro/Prejuízo por Sala</h3>
+                    <ul id="report-site-list"></ul>
+                </div>
+            </div>
+
+            <!-- Journal View -->
+            <div id="journal-view" class="view hidden">
+                <h2>Diário de Poker</h2>
+                <div class="card">
+                    <h3>Adicionar Nova Entrada no Diário</h3>
+                    <form id="add-journal-entry-form">
+                        <div class="form-group">
+                            <label for="journal-date">Data:</label>
+                            <input type="date" id="journal-date" required>
+                            <span class="validation-message"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="journal-notes">Notas/Pensamentos:</label>
+                            <textarea id="journal-notes" rows="6" placeholder="O que você aprendeu hoje? Como foi sua mentalidade?"></textarea>
+                            <span class="validation-message"></span>
+                        </div>
+                        <div class="btn-group">
+                            <button type="submit" id="submit-journal-btn" class="btn-green">Adicionar Entrada</button>
+                            <button type="reset" id="journal-reset-btn" class="btn-red">Limpar</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3>Histórico do Diário</h3>
+                    <div id="journal-entries-list">
+                        <!-- Journal entries will be listed here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Study Library View -->
+            <div id="study-library-view" class="view hidden">
+                <h2>Biblioteca de Estudos</h2>
+                <div class="card">
+                    <h3>Adicionar Novo Recurso de Estudo</h3>
+                    <form id="add-study-resource-form">
+                        <div class="form-group">
+                            <label for="study-title">Título:</label>
+                            <input type="text" id="study-title" placeholder="Ex: The Mental Game of Poker" required>
+                            <span class="validation-message"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="study-type">Tipo:</label>
+                            <select id="study-type" required>
+                                <option value="">Selecione o Tipo</option>
+                                <option value="Livro">Livro</option>
+                                <option value="Curso">Curso</option>
+                                <option value="Vídeo">Vídeo</option>
+                                <option value="Artigo">Artigo</option>
+                                <option value="Outro">Outro</option>
+                            </select>
+                            <span class="validation-message"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="study-author">Autor/Criador:</label>
+                            <input type="text" id="study-author" placeholder="Ex: Jared Tendler">
+                        </div>
+                        <div class="form-group">
+                            <label for="study-link">Link (Opcional):</label>
+                            <input type="url" id="study-link" placeholder="https://exemplo.com/recurso">
+                        </div>
+                        <div class="form-group">
+                            <label for="study-completion-date">Data de Conclusão (Opcional):</label>
+                            <input type="date" id="study-completion-date">
+                        </div>
+                        <div class="form-group">
+                            <label for="study-notes">Notas:</label>
+                            <textarea id="study-notes" rows="5" placeholder="Principais aprendizados, pontos-chave..."></textarea>
+                        </div>
+                        <div class="btn-group">
+                            <button type="submit" id="submit-study-resource-btn" class="btn-green">Adicionar Recurso</button>
+                            <button type="reset" id="study-resource-reset-btn" class="btn-red">Limpar</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3>Meus Recursos de Estudo</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Título</th>
+                                <th>Tipo</th>
+                                <th>Autor/Criador</th>
+                                <th>Conclusão</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="study-resources-list">
+                            <!-- Study resources will be listed here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Software Management View -->
+            <div id="software-management-view" class="view hidden">
+                <h2>Gestão de Softwares e Ferramentas</h2>
+                <div class="card">
+                    <h3>Adicionar Nova Ferramenta/Assinatura</h3>
+                    <form id="add-software-form">
+                        <div class="form-group">
+                            <label for="software-name">Nome da Ferramenta:</label>
+                            <input type="text" id="software-name" placeholder="Ex: PokerTracker 4" required>
+                            <span class="validation-message"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="software-cost">Custo (R$):</label>
+                            <input type="number" id="software-cost" step="0.01" value="0" required>
+                            <span class="validation-message"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="software-purchase-date">Data de Compra:</label>
+                            <input type="date" id="software-purchase-date">
+                        </div>
+                        <div class="form-group">
+                            <label for="software-expiration-date">Data de Expiração (Opcional):</label>
+                            <input type="date" id="software-expiration-date">
+                        </div>
+                        <div class="form-group">
+                            <label for="software-notes">Notas (Opcional):</label>
+                            <textarea id="software-notes" rows="3" placeholder="Licença anual, etc."></textarea>
+                        </div>
+                        <div class="btn-group">
+                            <button type="submit" id="submit-software-btn" class="btn-green">Adicionar Ferramenta</button>
+                            <button type="reset" id="software-reset-btn" class="btn-red">Limpar</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3>Minhas Ferramentas</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Custo</th>
+                                <th>Data Compra</th>
+                                <th>Expiração</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="software-list">
+                            <!-- Software will be listed here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tools View -->
+            <div id="tools-view" class="view hidden">
+                <h2>Ferramentas</h2>
+                <div class="card">
+                    <h3>Calculadora de Bankroll Management</h3>
+                    <form id="calculator-form">
+                        <div class="form-group">
+                            <label for="calc-current-bankroll">Seu Bankroll Atual:</label>
+                            <input type="number" id="calc-current-bankroll" step="0.01" placeholder="Ex: 1000.00">
+                            <span class="validation-message" id="calc-current-bankroll-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="calc-risk-percentage">Percentual de Risco por Torneio (%):</label>
+                            <input type="number" id="calc-risk-percentage" step="0.1" value="1">
+                            <span class="validation-message" id="calc-risk-percentage-error"></span>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" id="calculate-buyin-button" class="btn-orange">Calcular Buy-in Sugerido</button>
+                            <button type="reset" class="btn-red" id="calculator-reset-btn">Limpar</button>
+                        </div>
+                        <div class="calculator-result" id="calculator-result">
+                            <p>Buy-in Sugerido: <span id="suggested-buyin">R$ 0,00</span></p>
+                            <p>Avisos: <span id="buyin-warnings">Nenhum</span></p>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3>Exportar Dados</h3>
+                    <p>Seus dados são armazenados no navegador. Você pode copiá-los para um arquivo de texto para backup ou análise em outras ferramentas.</p>
+                    <textarea id="export-data" readonly></textarea>
+                    <div class="btn-group">
+                        <button id="copy-data-btn" class="btn-blue">Copiar para a Área de Transferência</button>
+                        <button id="export-tournaments-csv-btn" class="btn-blue">Exportar Torneios (CSV)</button>
+                        <button id="export-transactions-csv-btn" class="btn-blue">Exportar Transações (CSV)</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Importar Dados</h3>
+                    <p>Cole os dados JSON exportados anteriormente para restaurar seu progresso.</p>
+                    <textarea id="import-data-json" rows="8" placeholder="Cole seus dados JSON aqui..."></textarea>
+                    <div class="btn-group">
+                        <button id="import-data-btn" class="btn-green">Importar Dados</button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loading-spinner"></div>
+        <p>Carregando...</p>
+    </div>
+
+    <!-- Custom Modal for Alerts/Confirms -->
+    <div id="custom-modal-overlay" class="custom-modal-overlay hidden">
+        <div class="custom-modal-content">
+            <h3 id="custom-modal-title"></h3>
+            <p id="custom-modal-message"></p>
+            <div class="custom-modal-buttons" id="custom-modal-buttons">
+                <!-- Buttons will be appended here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
+
+</body>
+</html>
